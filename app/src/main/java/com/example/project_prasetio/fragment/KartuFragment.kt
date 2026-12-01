@@ -8,24 +8,33 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.project_prasetio.MainActivity
-import com.example.project_prasetio.SharedPrefManager
+import com.example.project_prasetio.adapter.EmergencyContactAdapter
+import com.example.project_prasetio.database.AppDatabase
 import com.example.project_prasetio.databinding.FragmentKartuBinding
+import com.example.project_prasetio.model.EmergencyContact
+import com.example.project_prasetio.model.MedicalProfile
+import kotlinx.coroutines.launch
 
 /**
- * KartuFragment — Screen 5 Grand Design (Kartu Saya):
- * - Header: Kartu Saya + Identitas Medis & Kontak Darurat + QR Code
- * - Digital Medical ID Card Navy: Gol O+ Rh+, Alergi Penisilin, Asma Bronkial
- * - Kontak Darurat Keluarga (Siti Rahmawati [Utama] & Dewi Lestari) dengan panggilan cepat
+ * KartuFragment — Screen 5 Grand Design (Kartu Saya) berbasis Room Database:
+ * - Menampilkan & mengelola Kartu Identitas Medis (Edit via EditKartuMedisFragment)
+ * - Menampilkan & mengelola daftar Kontak Darurat Keluarga (CRUD via KontakDaruratBottomSheetDialogFragment)
  * - Tombol Merah: + Buka Mode Penolong Darurat (RescuerFragment / Screen 6)
- * - Tombol Outlined: Bagikan Kartu Medis
+ * - Tombol Outlined: Bagikan Kartu Medis sesuai data terbaru di Room
  */
 class KartuFragment : Fragment() {
 
     private var _binding: FragmentKartuBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var prefManager: SharedPrefManager
+    private lateinit var contactAdapter: EmergencyContactAdapter
+    private var latestProfile: MedicalProfile? = null
+    private var latestContacts: List<EmergencyContact> = emptyList()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -39,43 +48,44 @@ class KartuFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        prefManager = SharedPrefManager(requireContext())
-        if (prefManager.username.isNotEmpty()) {
-            binding.tvCardPatientName.text = prefManager.username
+        setupContactsRecyclerView()
+        observeMedicalData()
+
+        val openEditForm = {
+            (activity as? MainActivity)?.navigateTo(
+                EditKartuMedisFragment.newInstance(),
+                addToBackStack = true
+            )
+            Unit
         }
 
-        // QR Code button
+        binding.btnEditMedicalCard.setOnClickListener { openEditForm() }
+        binding.cardMedicalId.setOnClickListener { openEditForm() }
+
+        binding.btnAddEmergencyContact.setOnClickListener {
+            KontakDaruratBottomSheetDialogFragment.newInstance()
+                .show(parentFragmentManager, KontakDaruratBottomSheetDialogFragment.TAG)
+        }
+
         binding.btnQrCode.setOnClickListener {
-            Toast.makeText(requireContext(), "Kode QR Medis siap dipindai oleh paramedis offline", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                requireContext(),
+                "Kode QR Medis siap dipindai oleh paramedis offline",
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
-        // Panggilan Cepat Kontak Darurat
-        binding.btnCallMother.setOnClickListener {
-            callContact("0812-3456-7890", "Ibu Siti Rahmawati")
-        }
-
-        binding.btnCallWife.setOnClickListener {
-            callContact("0813-9876-5432", "Dewi Lestari")
-        }
-
-        // Buka RescuerFragment (Screen 6: Mode Penolong)
         binding.btnOpenRescuerMode.setOnClickListener {
-            (activity as? MainActivity)?.navigateTo(RescuerFragment.newInstance(), addToBackStack = true)
+            (activity as? MainActivity)?.navigateTo(
+                RescuerFragment.newInstance(),
+                addToBackStack = true
+            )
         }
 
-        // Bagikan Kartu Medis via Intent Share
         binding.btnShareMedicalCard.setOnClickListener {
-            val shareText = """
-                *KARTU IDENTITAS MEDIS DARURAT (SIAGA ID)*
-                Nama: ${binding.tvCardPatientName.text}
-                Golongan Darah: O+ (Rh+)
-                Usia & JK: 28 Th • Pria
-                Alergi Fatal: Penisilin, Kacang Tanah
-                Kondisi Kronis: Asma Bronkial (Bawa Inhaler Ventolin)
-                Kontak Darurat Utama: Siti Rahmawati (0812-3456-7890)
-                
-                _Disimpan lokal di SIAGA ID - Keselamatan & Tanggap Darurat_
-            """.trimIndent()
+            val profileToShare = latestProfile ?: MedicalProfile()
+            val primaryContact = latestContacts.firstOrNull { it.isUtama } ?: latestContacts.firstOrNull()
+            val shareText = profileToShare.toShareText(primaryContact)
 
             val sendIntent = Intent().apply {
                 action = Intent.ACTION_SEND
@@ -86,10 +96,84 @@ class KartuFragment : Fragment() {
         }
     }
 
+    private fun setupContactsRecyclerView() {
+        contactAdapter = EmergencyContactAdapter(
+            onCallClick = { contact ->
+                callContact(contact.nomorTelepon, contact.nama)
+            },
+            onEditClick = { contact ->
+                KontakDaruratBottomSheetDialogFragment.newInstance(contact)
+                    .show(parentFragmentManager, KontakDaruratBottomSheetDialogFragment.TAG)
+            }
+        )
+
+        binding.rvEmergencyContacts.apply {
+            layoutManager = LinearLayoutManager(requireContext())
+            adapter = contactAdapter
+        }
+    }
+
+    private fun observeMedicalData() {
+        val dao = AppDatabase.getInstance(requireContext()).medicalDao()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    dao.observeProfile().collect { profile ->
+                        latestProfile = profile
+                        bindProfile(profile)
+                    }
+                }
+                launch {
+                    dao.observeContacts().collect { contacts ->
+                        latestContacts = contacts
+                        contactAdapter.submitList(contacts)
+                        binding.cardEmptyContacts.visibility =
+                            if (contacts.isEmpty()) View.VISIBLE else View.GONE
+                    }
+                }
+            }
+        }
+    }
+
+    private fun bindProfile(profile: MedicalProfile?) {
+        if (profile == null) {
+            binding.tvCardPatientName.text = "Belum Diisi (Ketuk untuk isi)"
+            binding.tvCardBloodType.text = "-"
+            binding.tvCardRhesus.text = "Rh?"
+            binding.tvCardAgeGender.text = "- • -"
+            binding.tvCardHeightWeight.text = "- • -"
+            binding.tvCardNik.text = "-"
+            binding.tvCardAllergies.text = "Belum ada data alergi tercatat"
+            binding.tvCardChronicCondition.text = "-"
+            binding.tvCardRoutineMedicine.text = "-"
+            binding.tvCardEmergencyNote.text = "-"
+            return
+        }
+
+        binding.tvCardPatientName.text = profile.namaLengkap.ifBlank { "Belum Diisi" }
+        binding.tvCardBloodType.text = profile.bloodTypeShort()
+        binding.tvCardRhesus.text = profile.rhesusShort()
+
+        val ageText = if (profile.usia > 0) "${profile.usia} Th" else "-"
+        val genderText = profile.jenisKelamin.ifBlank { "-" }
+        binding.tvCardAgeGender.text = "$ageText • $genderText"
+
+        val heightText = if (profile.tinggiCm > 0) "${profile.tinggiCm} cm" else "-"
+        val weightText = if (profile.beratKg > 0) "${profile.beratKg} kg" else "-"
+        binding.tvCardHeightWeight.text = "$heightText • $weightText"
+
+        binding.tvCardNik.text = profile.maskedNik()
+        binding.tvCardAllergies.text = profile.alergi.ifBlank { "Tidak ada alergi tercatat" }
+        binding.tvCardChronicCondition.text = profile.kondisiKronis.ifBlank { "-" }
+        binding.tvCardRoutineMedicine.text = profile.obatRutin.ifBlank { "-" }
+        binding.tvCardEmergencyNote.text = profile.catatanDarurat.ifBlank { "-" }
+    }
+
     private fun callContact(phoneNumber: String, name: String) {
         Toast.makeText(requireContext(), "Memanggil $name ($phoneNumber)...", Toast.LENGTH_SHORT).show()
         val dialIntent = Intent(Intent.ACTION_DIAL).apply {
-            data = Uri.parse("tel:${phoneNumber.replace("-", "")}")
+            data = Uri.parse("tel:${phoneNumber.replace(Regex("[^0-9+]"), "")}")
         }
         startActivity(dialIntent)
     }

@@ -7,12 +7,17 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.lifecycleScope
 import com.example.project_prasetio.LoginActivity
 import com.example.project_prasetio.R
 import com.example.project_prasetio.SharedPrefManager
+import com.example.project_prasetio.database.AppDatabase
 import com.example.project_prasetio.databinding.FragmentSettingsBottomSheetBinding
 import com.example.project_prasetio.tutorial.TutorialActivity
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * SettingsBottomSheetDialogFragment — Mengimplementasikan Screen 4 Grand Design (Pengaturan Bottom Sheet)
@@ -98,18 +103,25 @@ class SettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             .setMessage(getString(R.string.dialog_logout_message))
             .setIcon(R.drawable.ic_warning)
             .setPositiveButton(getString(R.string.dialog_yes)) { _, _ ->
-                // Bersihkan sesi di SharedPreferences
-                prefManager.clearSession()
-                Toast.makeText(requireContext(), "Sesi berhasil dihapus. Sampai jumpa!", Toast.LENGTH_SHORT).show()
+                val appContext = requireContext().applicationContext
+                lifecycleScope.launch {
+                    withContext(Dispatchers.IO) {
+                        AppDatabase.getInstance(appContext).medicalDao().clearAllMedicalData()
+                    }
+                    // Bersihkan sesi di SharedPreferences
+                    prefManager.clearSession()
+                    if (!isAdded) return@launch
 
-                dismiss()
+                    Toast.makeText(requireContext(), "Sesi & data medis berhasil dihapus. Sampai jumpa!", Toast.LENGTH_SHORT).show()
+                    dismiss()
 
-                // Arahkan kembali ke LoginActivity dan bersihkan backstack
-                val intent = Intent(requireContext(), LoginActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    // Arahkan kembali ke LoginActivity dan bersihkan backstack
+                    val intent = Intent(requireContext(), LoginActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    startActivity(intent)
+                    activity?.finish()
                 }
-                startActivity(intent)
-                activity?.finish()
             }
             .setNegativeButton(getString(R.string.dialog_no)) { dialog, _ ->
                 dialog.dismiss()

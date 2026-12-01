@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import com.example.project_prasetio.databinding.ActivityMainBinding
 import com.example.project_prasetio.fragment.BantuanFragment
 import com.example.project_prasetio.fragment.DetailFragment
+import com.example.project_prasetio.fragment.EditKartuMedisFragment
 import com.example.project_prasetio.fragment.HomeFragment
 import com.example.project_prasetio.fragment.KartuFragment
 import com.example.project_prasetio.fragment.PanduanFragment
@@ -66,7 +67,7 @@ class MainActivity : AppCompatActivity() {
         supportFragmentManager.addOnBackStackChangedListener {
             val currentFragment = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
             when (currentFragment) {
-                is DetailFragment, is RescuerFragment, is BantuanFragment -> {
+                is DetailFragment, is RescuerFragment, is BantuanFragment, is EditKartuMedisFragment -> {
                     setBottomNavVisibility(false)
                 }
                 is HomeFragment -> {

@@ -9,12 +9,17 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.project_prasetio.LoginActivity
 import com.example.project_prasetio.MainActivity
 import com.example.project_prasetio.R
 import com.example.project_prasetio.SharedPrefManager
+import com.example.project_prasetio.database.AppDatabase
 import com.example.project_prasetio.databinding.FragmentHomeBinding
 import com.example.project_prasetio.tutorial.TutorialActivity
+import kotlinx.coroutines.launch
 
 /**
  * HomeFragment — Screen 3 Grand Design (Beranda SIAGA ID):
@@ -110,6 +115,23 @@ class HomeFragment : Fragment() {
                 putExtra(TutorialActivity.EXTRA_FROM_SETTINGS, true)
             }
             startActivity(intent)
+        }
+
+        observeProfileCompletion()
+    }
+
+    private fun observeProfileCompletion() {
+        val dao = AppDatabase.getInstance(requireContext()).medicalDao()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                dao.observeProfile().collect { profile ->
+                    val percent = profile?.completionPercent() ?: 0
+                    binding.tvProfileProgressTitle.text = "Profil Medis $percent% lengkap"
+                    binding.progressProfile.progress = percent
+                    binding.btnCompleteProfile.text =
+                        if (percent == 100) "Lihat kartu →" else "Lengkapi sekarang →"
+                }
+            }
         }
     }
 
