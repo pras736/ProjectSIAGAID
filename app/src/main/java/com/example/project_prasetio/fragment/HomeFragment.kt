@@ -18,6 +18,7 @@ import com.example.project_prasetio.R
 import com.example.project_prasetio.SharedPrefManager
 import com.example.project_prasetio.database.AppDatabase
 import com.example.project_prasetio.databinding.FragmentHomeBinding
+import com.example.project_prasetio.network.PanduanCacheManager
 import com.example.project_prasetio.tutorial.TutorialActivity
 import kotlinx.coroutines.launch
 
@@ -74,15 +75,26 @@ class HomeFragment : Fragment() {
 
         // 4. Panduan Darurat CPR Cepat -> Buka DetailFragment (Screen 1)
         binding.cardGuideCpr.setOnClickListener {
+            val cachedCpr = PanduanCacheManager(requireContext())
+                .getCachedGuides()
+                .firstOrNull { it.judul.contains("CPR", ignoreCase = true) || it.judul.contains("RJP", ignoreCase = true) }
+
             (activity as? MainActivity)?.navigateTo(
                 DetailFragment.newInstance(
-                    title = "Resusitasi Jantung Paru (CPR / RJP)",
-                    subtitle = "Kompresi dada darurat henti napas & henti jantung mendadak.",
-                    category = "Kritis",
-                    goldenPeriod = "Golden Period: 4 Menit"
+                    title = cachedCpr?.judul ?: "Resusitasi Jantung Paru (CPR / RJP)",
+                    subtitle = cachedCpr?.deskripsi ?: "Kompresi dada darurat henti napas & henti jantung mendadak.",
+                    category = cachedCpr?.kategori ?: "Kritis",
+                    goldenPeriod = cachedCpr?.goldenPeriod ?: "Golden Period: 4 Menit",
+                    stepsRaw = cachedCpr?.langkahRaw.orEmpty(),
+                    warningsRaw = cachedCpr?.pantanganRaw.orEmpty()
                 ),
                 addToBackStack = true
             )
+        }
+
+        // 4b. Checklist Tas Siaga Bencana (Supabase CRUD)
+        binding.cardTasSiaga.setOnClickListener {
+            (activity as? MainActivity)?.navigateTo(TasSiagaFragment.newInstance(), addToBackStack = true)
         }
 
         // 5. Section Header "Bebas Pulsa" -> Buka BantuanFragment (ListView Simple List Item)

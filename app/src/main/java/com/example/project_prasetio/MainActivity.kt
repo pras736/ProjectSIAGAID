@@ -16,6 +16,7 @@ import com.example.project_prasetio.fragment.HomeFragment
 import com.example.project_prasetio.fragment.KartuFragment
 import com.example.project_prasetio.fragment.PanduanFragment
 import com.example.project_prasetio.fragment.RescuerFragment
+import com.example.project_prasetio.fragment.TasSiagaFragment
 
 /**
  * MainActivity — Host Activity utama berbasis Fragment (Single Activity Architecture):
@@ -67,7 +68,7 @@ class MainActivity : AppCompatActivity() {
         supportFragmentManager.addOnBackStackChangedListener {
             val currentFragment = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
             when (currentFragment) {
-                is DetailFragment, is RescuerFragment, is BantuanFragment, is EditKartuMedisFragment -> {
+                is DetailFragment, is RescuerFragment, is BantuanFragment, is EditKartuMedisFragment, is TasSiagaFragment -> {
                     setBottomNavVisibility(false)
                 }
                 is HomeFragment -> {

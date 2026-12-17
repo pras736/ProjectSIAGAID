@@ -8,7 +8,7 @@
     android:orientation="vertical"
     tools:context=".fragment.PanduanFragment">
 
-    <!-- Header Bar: Panduan Tindakan + Akses luring 100% tanpa internet + Search Icon -->
+    <!-- Header Bar: Panduan Tindakan + Status Sync + Refresh & Search -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -35,6 +35,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvPanduanSyncStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
@@ -42,6 +43,29 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp" />
         </LinearLayout>
+
+        <!-- Sync / Refresh Supabase Button -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/btnSyncPanduan"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:clickable="true"
+            android:focusable="true"
+            app:cardBackgroundColor="@color/card_surface"
+            app:cardCornerRadius="19dp"
+            app:cardElevation="1dp"
+            app:strokeColor="@color/stroke_outline"
+            app:strokeWidth="1dp">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:contentDescription="Sinkronkan Panduan"
+                android:src="@drawable/ic_refresh"
+                app:tint="@color/navy" />
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Search Icon Button -->
         <com.google.android.material.card.MaterialCardView
@@ -66,6 +90,49 @@
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
+    <!-- Search Bar (Expandable saat ikon Search diklik) -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilSearchPanduan"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="4dp"
+        android:hint="Cari panduan (misal: CPR, Luka Bakar, Gempa)..."
+        android:visibility="gone"
+        app:boxBackgroundColor="@color/card_surface"
+        app:boxCornerRadiusBottomEnd="12dp"
+        app:boxCornerRadiusBottomStart="12dp"
+        app:boxCornerRadiusTopEnd="12dp"
+        app:boxCornerRadiusTopStart="12dp"
+        app:boxStrokeColor="@color/navy"
+        app:endIconMode="clear_text"
+        app:startIconDrawable="@drawable/ic_search"
+        app:startIconTint="@color/text_muted">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etSearchPanduan"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:maxLines="1"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <!-- Progress Indicator saat sinkronisasi Supabase -->
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progressPanduanSync"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:indeterminate="true"
+        android:visibility="gone"
+        app:indicatorColor="@color/orange"
+        app:trackColor="@color/track_pills"
+        app:trackThickness="3dp" />
+
     <!-- TabLayout Kategori Panduan Tindakan (Pertemuan 10) -->
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayoutPanduan"
@@ -74,15 +141,15 @@
         android:layout_marginTop="2dp"
         android:layout_marginBottom="6dp"
         android:background="@color/app_bg"
-        app:tabIndicatorColor="@color/navy"
-        app:tabIndicatorHeight="3dp"
-        app:tabIndicatorFullWidth="false"
-        app:tabMode="scrollable"
         app:tabGravity="start"
-        app:tabSelectedTextColor="@color/navy"
-        app:tabTextColor="@color/text_secondary"
+        app:tabIndicatorColor="@color/navy"
+        app:tabIndicatorFullWidth="false"
+        app:tabIndicatorHeight="3dp"
+        app:tabMode="scrollable"
         app:tabRippleColor="@color/ripple_light"
-        app:tabTextAppearance="@style/TextAppearance.SiagaID.Tab">
+        app:tabSelectedTextColor="@color/navy"
+        app:tabTextAppearance="@style/TextAppearance.SiagaID.Tab"
+        app:tabTextColor="@color/text_secondary">
 
         <!-- Tab 1: Semua (Selected) -->
         <com.google.android.material.tabs.TabItem
@@ -108,6 +175,18 @@
             android:layout_height="wrap_content"
             android:text="Evakuasi" />
     </com.google.android.material.tabs.TabLayout>
+
+    <!-- Empty State Pencarian -->
+    <TextView
+        android:id="@+id/tvEmptyPanduan"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="28dp"
+        android:text="Panduan tidak ditemukan.\nCoba kata kunci lain atau ubah filter kategori."
+        android:textColor="@color/text_secondary"
+        android:textSize="13sp"
+        android:visibility="gone" />
 
     <!-- RecyclerView Panduan dengan Custom Adapter (item_panduan) (Pertemuan 10) -->
     <androidx.recyclerview.widget.RecyclerView

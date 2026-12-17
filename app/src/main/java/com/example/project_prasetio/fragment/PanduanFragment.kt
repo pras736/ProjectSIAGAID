@@ -5,20 +5,27 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.project_prasetio.MainActivity
 import com.example.project_prasetio.adapter.PanduanAdapter
 import com.example.project_prasetio.databinding.FragmentPanduanBinding
 import com.example.project_prasetio.model.PanduanItem
+import com.example.project_prasetio.network.PanduanCacheManager
+import com.example.project_prasetio.network.SupabaseClient
 import com.google.android.material.tabs.TabLayout
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * PanduanFragment — Screen 2 Grand Design (Panduan Tindakan):
- * - Header: "Panduan Tindakan" & "Akses luring 100% tanpa internet"
- * - Filter Kategori menggunakan TabLayout (Semua, P3K Medis, Bencana Alam, Evakuasi) (Pertemuan 10)
- * - RECYCLERVIEW DENGAN CUSTOM ADAPTER (PanduanAdapter) (Pertemuan 10)
- * - Saat item diklik, membuka DetailFragment (Screen 1)
+ * - Mengambil daftar panduan dari REST API Supabase (`panduan_darurat`)
+ * - Menyimpan cache luring melalui PanduanCacheManager agar tetap tersedia 100% tanpa internet
+ * - Mendukung filter kategori (TabLayout) & pencarian real-time
+ * - Klik item membuka DetailFragment dengan langkah & pantangan dinamis
  */
 class PanduanFragment : Fragment() {
 
@@ -26,8 +33,10 @@ class PanduanFragment : Fragment() {
     private val binding get() = _binding!!
 
     private lateinit var adapter: PanduanAdapter
+    private lateinit var cacheManager: PanduanCacheManager
     private var allPanduanList: List<PanduanItem> = emptyList()
     private var activeFilter = "Semua"
+    private var searchQuery = ""
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -41,32 +50,30 @@ class PanduanFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        allPanduanList = getGrandDesignPanduanList()
+        cacheManager = PanduanCacheManager(requireContext())
+        allPanduanList = cacheManager.getCachedGuides()
 
-        // 1. Inisialisasi RecyclerView & PanduanAdapter (Pertemuan 10)
         setupRecyclerView()
+        setupTabLayout()
+        setupSearchAndSync()
 
-        // 2. Klik Search button
-        binding.btnSearchPanduan.setOnClickListener {
-            Toast.makeText(requireContext(), "Pencarian panduan darurat aktif offline", Toast.LENGTH_SHORT).show()
+        if (cacheManager.hasSyncedBefore()) {
+            binding.tvPanduanSyncStatus.text = "Tersimpan luring • Menyegarkan dari Supabase..."
         }
 
-        // 3. Setup TabLayout untuk Filter Kategori (Pertemuan 10)
-        setupTabLayout()
+        fetchGuidesFromSupabase(showFeedbackToast = false)
     }
 
-    /**
-     * Konfigurasi RecyclerView dengan LinearLayoutManager dan Item Click Listener
-     */
     private fun setupRecyclerView() {
         adapter = PanduanAdapter(allPanduanList) { item ->
-            // Klik Item RecyclerView -> Buka DetailFragment (Screen 1)
             (activity as? MainActivity)?.navigateTo(
                 DetailFragment.newInstance(
                     title = item.judul,
                     subtitle = item.deskripsi,
                     category = item.kategori,
-                    goldenPeriod = item.goldenPeriod
+                    goldenPeriod = item.goldenPeriod,
+                    stepsRaw = item.langkahRaw,
+                    warningsRaw = item.pantanganRaw
                 ),
                 addToBackStack = true
             )
@@ -77,25 +84,19 @@ class PanduanFragment : Fragment() {
             adapter = this@PanduanFragment.adapter
             setHasFixedSize(true)
         }
+        applyFilters()
     }
 
-    /**
-     * Setup TabLayout listener untuk filter kategori (Pertemuan 10)
-     */
     private fun setupTabLayout() {
         binding.tabLayoutPanduan.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) {
-                val category = when (tab?.position) {
+                activeFilter = when (tab?.position) {
                     1 -> "P3K Medis"
                     2 -> "Bencana Alam"
                     3 -> "Evakuasi"
                     else -> "Semua"
                 }
-                activeFilter = category
-                filterList(category)
-                if (tab != null) {
-                    Toast.makeText(requireContext(), "Filter: ${tab.text}", Toast.LENGTH_SHORT).show()
-                }
+                applyFilters()
             }
 
             override fun onTabUnselected(tab: TabLayout.Tab?) {}
@@ -103,56 +104,90 @@ class PanduanFragment : Fragment() {
         })
     }
 
-    private fun filterList(category: String) {
-        val filtered = if (category == "Semua") {
-            allPanduanList
-        } else {
-            allPanduanList.filter { it.kategoriGroup == category }
+    private fun setupSearchAndSync() {
+        binding.btnSearchPanduan.setOnClickListener {
+            val isVisible = binding.tilSearchPanduan.visibility == View.VISIBLE
+            if (isVisible) {
+                binding.etSearchPanduan.setText("")
+                binding.tilSearchPanduan.visibility = View.GONE
+            } else {
+                binding.tilSearchPanduan.visibility = View.VISIBLE
+                binding.etSearchPanduan.requestFocus()
+            }
         }
-        adapter.updateData(filtered)
+
+        binding.etSearchPanduan.doAfterTextChanged { editable ->
+            searchQuery = editable?.toString()?.trim().orEmpty()
+            applyFilters()
+        }
+
+        binding.btnSyncPanduan.setOnClickListener {
+            fetchGuidesFromSupabase(showFeedbackToast = true)
+        }
     }
 
-    /**
-     * Data panduan persis sesuai Screen 2 Grand Design
-     */
-    private fun getGrandDesignPanduanList(): List<PanduanItem> {
-        return listOf(
-            PanduanItem(
-                judul = "RJP / CPR (Henti Jantung)",
-                deskripsi = "Kompresi dada 100-120x/mnt • Golden period 4 mnt",
-                kategori = "Kritis",
-                kategoriGroup = "P3K Medis",
-                goldenPeriod = "Golden Period: 4 Menit"
-            ),
-            PanduanItem(
-                judul = "Manuver Heimlich (Tersedak)",
-                deskripsi = "Hentakan perut melepaskan sumbatan saluran napas",
-                kategori = "Kritis",
-                kategoriGroup = "P3K Medis",
-                goldenPeriod = "Golden Period: 3 Menit"
-            ),
-            PanduanItem(
-                judul = "Pertolongan Luka Bakar",
-                deskripsi = "Aliri air mengalir suhu ruang selama 15-20 menit",
-                kategori = "P3K",
-                kategoriGroup = "P3K Medis",
-                goldenPeriod = "Tindakan Awal Cepat"
-            ),
-            PanduanItem(
-                judul = "Gempa Bumi: Drop, Cover, Hold",
-                deskripsi = "Perlindungan mandiri di bawah meja saat guncangan",
-                kategori = "Bencana",
-                kategoriGroup = "Bencana Alam",
-                goldenPeriod = "Evakuasi Segera"
-            ),
-            PanduanItem(
-                judul = "Kebakaran Gedung & Asap",
-                deskripsi = "Merangkak rendah dan tutup hidung dengan kain basah",
-                kategori = "Evakuasi",
-                kategoriGroup = "Evakuasi",
-                goldenPeriod = "Evakuasi Darurat"
-            )
-        )
+    private fun fetchGuidesFromSupabase(showFeedbackToast: Boolean) {
+        binding.progressPanduanSync.visibility = View.VISIBLE
+        binding.btnSyncPanduan.isEnabled = false
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    SupabaseClient.api.getPanduanDarurat()
+                }
+            }
+
+            if (_binding == null) return@launch
+            binding.progressPanduanSync.visibility = View.GONE
+            binding.btnSyncPanduan.isEnabled = true
+
+            result.onSuccess { remoteDtos ->
+                if (remoteDtos.isNotEmpty()) {
+                    cacheManager.saveGuides(remoteDtos)
+                    allPanduanList = remoteDtos.map { it.toPanduanItem() }
+                    applyFilters()
+                }
+                binding.tvPanduanSyncStatus.text = "Tersinkron Supabase • Tersedia luring"
+                if (showFeedbackToast) {
+                    Toast.makeText(
+                        requireContext(),
+                        "Berhasil memuat ${remoteDtos.size} panduan dari Supabase",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }.onFailure {
+                binding.tvPanduanSyncStatus.text = "Mode luring • Data tersimpan lokal"
+                if (showFeedbackToast) {
+                    Toast.makeText(
+                        requireContext(),
+                        "Gagal terhubung ke server, menampilkan panduan luring",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun applyFilters() {
+        val byCategory = if (activeFilter == "Semua") {
+            allPanduanList
+        } else {
+            allPanduanList.filter { it.kategoriGroup.equals(activeFilter, ignoreCase = true) }
+        }
+
+        val filtered = if (searchQuery.isBlank()) {
+            byCategory
+        } else {
+            byCategory.filter {
+                it.judul.contains(searchQuery, ignoreCase = true) ||
+                    it.deskripsi.contains(searchQuery, ignoreCase = true) ||
+                    it.kategori.contains(searchQuery, ignoreCase = true)
+            }
+        }
+
+        adapter.updateData(filtered)
+        binding.tvEmptyPanduan.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+        binding.recyclerViewPanduan.visibility = if (filtered.isEmpty()) View.GONE else View.VISIBLE
     }
 
     override fun onDestroyView() {
