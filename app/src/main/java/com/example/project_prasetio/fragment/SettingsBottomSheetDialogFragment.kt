@@ -1,12 +1,14 @@
 package com.example.project_prasetio.fragment
 
 import android.content.Intent
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.project_prasetio.LoginActivity
 import com.example.project_prasetio.R
@@ -21,7 +23,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * SettingsBottomSheetDialogFragment — Mengimplementasikan Screen 4 Grand Design (Pengaturan Bottom Sheet)
- * - Tampilan preferensi (Mode gelap, Suara panduan, Ukuran teks)
+ * - Tampilan preferensi (Ukuran teks)
  * - Zona bahaya: "Hapus semua data" yang memicu ALERT DIALOG konfirmasi logout
  * - Informasi versi, sumber referensi Kemenkes/PMI/BNPB, dan disclaimer
  */
@@ -50,33 +52,16 @@ class SettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             dismiss()
         }
 
-        // Switch mode gelap demo toast
-        binding.switchDarkMode.setOnCheckedChangeListener { _, isChecked ->
-            Toast.makeText(
-                requireContext(),
-                if (isChecked) "Mode Gelap Diaktifkan" else "Mode Gelap Dinonaktifkan",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-
-        // Switch suara panduan demo
-        binding.switchVoiceGuidance.setOnCheckedChangeListener { _, isChecked ->
-            Toast.makeText(
-                requireContext(),
-                if (isChecked) "Suara panduan & metronom aktif" else "Suara panduan dinonaktifkan",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-
         // Ukuran teks selector
+        updateTextSizeSelection(prefManager.textSize)
         binding.btnTextSmall.setOnClickListener {
-            Toast.makeText(requireContext(), "Ukuran teks: Kecil", Toast.LENGTH_SHORT).show()
+            applyTextSize(SharedPrefManager.TEXT_SIZE_SMALL, "Kecil")
         }
         binding.btnTextMedium.setOnClickListener {
-            Toast.makeText(requireContext(), "Ukuran teks: Sedang (Default)", Toast.LENGTH_SHORT).show()
+            applyTextSize(SharedPrefManager.TEXT_SIZE_MEDIUM, "Sedang (Default)")
         }
         binding.btnTextLarge.setOnClickListener {
-            Toast.makeText(requireContext(), "Ukuran teks: Besar", Toast.LENGTH_SHORT).show()
+            applyTextSize(SharedPrefManager.TEXT_SIZE_LARGE, "Besar")
         }
 
         // Buka TutorialActivity Onboarding (Pertemuan 9)
@@ -91,6 +76,37 @@ class SettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         // Tombol Hapus Semua Data -> Tampilkan ALERT DIALOG saat logout
         binding.btnDeleteAllData.setOnClickListener {
             showLogoutAlertDialog()
+        }
+    }
+
+    private fun applyTextSize(sizeKey: String, label: String) {
+        if (prefManager.textSize == sizeKey) return
+        prefManager.textSize = sizeKey
+        updateTextSizeSelection(sizeKey)
+        Toast.makeText(requireContext(), "Ukuran teks: $label", Toast.LENGTH_SHORT).show()
+        requireActivity().recreate()
+    }
+
+    private fun updateTextSizeSelection(selectedSize: String) {
+        val activeColor = ContextCompat.getColor(requireContext(), R.color.white)
+        val inactiveColor = ContextCompat.getColor(requireContext(), R.color.text_secondary)
+
+        val options = listOf(
+            SharedPrefManager.TEXT_SIZE_SMALL to binding.btnTextSmall,
+            SharedPrefManager.TEXT_SIZE_MEDIUM to binding.btnTextMedium,
+            SharedPrefManager.TEXT_SIZE_LARGE to binding.btnTextLarge
+        )
+
+        options.forEach { (key, button) ->
+            if (key == selectedSize) {
+                button.setBackgroundResource(R.drawable.bg_segment_active)
+                button.setTextColor(activeColor)
+                button.setTypeface(null, Typeface.BOLD)
+            } else {
+                button.background = null
+                button.setTextColor(inactiveColor)
+                button.setTypeface(null, Typeface.NORMAL)
+            }
         }
     }
 

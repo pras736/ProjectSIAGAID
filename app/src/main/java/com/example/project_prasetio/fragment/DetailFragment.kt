@@ -64,7 +64,7 @@ class DetailFragment : Fragment() {
         val (ctaLabel, emergencyNumber) = resolveEmergencyAction(category, title)
         binding.btnCallAmbulanceNow.text = ctaLabel
 
-        binding.btnBackDetail.setOnClickListener {
+        binding.toolbarDetail.setNavigationOnClickListener {
             parentFragmentManager.popBackStack()
         }
 

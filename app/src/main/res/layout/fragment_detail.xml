@@ -8,49 +8,22 @@
     android:background="@color/app_bg"
     tools:context=".fragment.DetailFragment">
 
-    <!-- Header Bar: Back Button + "Panduan Tindakan" + Audio Metronome Sound Icon -->
-    <LinearLayout
-        android:id="@+id/headerDetail"
+    <!-- Toolbar Detail: tombol Back (ikon navigasi) + aksi Audio Metronom -->
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbarDetail"
+        style="@style/Widget.SiagaID.Toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/card_surface"
-        android:elevation="2dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="10dp"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:title="Panduan Tindakan"
         app:layout_constraintTop_toTopOf="parent">
-
-        <ImageView
-            android:id="@+id/btnBackDetail"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:contentDescription="Kembali"
-            android:focusable="true"
-            android:padding="8dp"
-            android:src="@drawable/ic_arrow_back"
-            app:tint="@color/navy" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:fontFamily="sans-serif-black"
-            android:text="Panduan Tindakan"
-            android:textColor="@color/navy"
-            android:textSize="16sp"
-            android:textStyle="bold" />
 
         <!-- Sound / Audio Metronome Icon Button -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnSoundMetronome"
             android:layout_width="34dp"
             android:layout_height="34dp"
+            android:layout_gravity="end|center_vertical"
             android:clickable="true"
             android:focusable="true"
             app:cardBackgroundColor="@color/orange_light"
@@ -67,7 +40,7 @@
                 android:src="@drawable/ic_volume_up"
                 app:tint="@color/orange" />
         </com.google.android.material.card.MaterialCardView>
-    </LinearLayout>
+    </com.google.android.material.appbar.MaterialToolbar>
 
     <!-- Scrollable Content -->
     <androidx.core.widget.NestedScrollView
@@ -75,7 +48,7 @@
         android:layout_height="0dp"
         android:fillViewport="true"
         app:layout_constraintBottom_toTopOf="@id/bottomCallContainer"
-        app:layout_constraintTop_toBottomOf="@id/headerDetail">
+        app:layout_constraintTop_toBottomOf="@id/toolbarDetail">
 
         <LinearLayout
             android:layout_width="match_parent"

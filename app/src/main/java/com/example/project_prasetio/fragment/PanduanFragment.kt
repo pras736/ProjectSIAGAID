@@ -10,12 +10,12 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.project_prasetio.MainActivity
+import com.example.project_prasetio.R
 import com.example.project_prasetio.adapter.PanduanAdapter
 import com.example.project_prasetio.databinding.FragmentPanduanBinding
 import com.example.project_prasetio.model.PanduanItem
 import com.example.project_prasetio.network.PanduanCacheManager
 import com.example.project_prasetio.network.SupabaseClient
-import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
  * PanduanFragment — Screen 2 Grand Design (Panduan Tindakan):
  * - Mengambil daftar panduan dari REST API Supabase (`panduan_darurat`)
  * - Menyimpan cache luring melalui PanduanCacheManager agar tetap tersedia 100% tanpa internet
- * - Mendukung filter kategori (TabLayout) & pencarian real-time
+ * - Mendukung filter kategori (ChipGroup) & pencarian real-time
  * - Klik item membuka DetailFragment dengan langkah & pantangan dinamis
  */
 class PanduanFragment : Fragment() {
@@ -54,11 +54,11 @@ class PanduanFragment : Fragment() {
         allPanduanList = cacheManager.getCachedGuides()
 
         setupRecyclerView()
-        setupTabLayout()
+        setupChipGroup()
         setupSearchAndSync()
 
         if (cacheManager.hasSyncedBefore()) {
-            binding.tvPanduanSyncStatus.text = "Tersimpan luring • Menyegarkan dari Supabase..."
+            binding.toolbarPanduan.subtitle = "Tersimpan luring • Menyegarkan dari Supabase..."
         }
 
         fetchGuidesFromSupabase(showFeedbackToast = false)
@@ -87,21 +87,16 @@ class PanduanFragment : Fragment() {
         applyFilters()
     }
 
-    private fun setupTabLayout() {
-        binding.tabLayoutPanduan.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab?) {
-                activeFilter = when (tab?.position) {
-                    1 -> "P3K Medis"
-                    2 -> "Bencana Alam"
-                    3 -> "Evakuasi"
-                    else -> "Semua"
-                }
-                applyFilters()
+    private fun setupChipGroup() {
+        binding.chipGroupPanduan.setOnCheckedStateChangeListener { _, checkedIds ->
+            activeFilter = when (checkedIds.firstOrNull()) {
+                R.id.chipP3kMedis -> "P3K Medis"
+                R.id.chipBencanaAlam -> "Bencana Alam"
+                R.id.chipEvakuasi -> "Evakuasi"
+                else -> "Semua"
             }
-
-            override fun onTabUnselected(tab: TabLayout.Tab?) {}
-            override fun onTabReselected(tab: TabLayout.Tab?) {}
-        })
+            applyFilters()
+        }
     }
 
     private fun setupSearchAndSync() {
@@ -147,7 +142,7 @@ class PanduanFragment : Fragment() {
                     allPanduanList = remoteDtos.map { it.toPanduanItem() }
                     applyFilters()
                 }
-                binding.tvPanduanSyncStatus.text = "Tersinkron Supabase • Tersedia luring"
+                binding.toolbarPanduan.subtitle = "Tersinkron Supabase • Tersedia luring"
                 if (showFeedbackToast) {
                     Toast.makeText(
                         requireContext(),
@@ -156,7 +151,7 @@ class PanduanFragment : Fragment() {
                     ).show()
                 }
             }.onFailure {
-                binding.tvPanduanSyncStatus.text = "Mode luring • Data tersimpan lokal"
+                binding.toolbarPanduan.subtitle = "Mode luring • Data tersimpan lokal"
                 if (showFeedbackToast) {
                     Toast.makeText(
                         requireContext(),

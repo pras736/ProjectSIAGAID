@@ -4,10 +4,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.viewpager2.widget.ViewPager2
+import com.example.project_prasetio.BaseActivity
 import com.example.project_prasetio.LoginActivity
 import com.example.project_prasetio.MainActivity
 import com.example.project_prasetio.SharedPrefManager
@@ -19,7 +19,7 @@ import com.example.project_prasetio.databinding.ActivityTutorialBinding
  * - Tampil setelah SplashScreen pada instalasi pertama / akses dari pengaturan
  * - Dilengkapi penanda titik halaman (DotsIndicator) & tombol navigasi (Lewati, Lanjut, Mulai Sekarang)
  */
-class TutorialActivity : AppCompatActivity() {
+class TutorialActivity : BaseActivity() {
 
     private lateinit var binding: ActivityTutorialBinding
     private lateinit var prefManager: SharedPrefManager

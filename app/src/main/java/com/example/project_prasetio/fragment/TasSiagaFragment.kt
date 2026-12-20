@@ -51,7 +51,7 @@ class TasSiagaFragment : Fragment() {
         (activity as? MainActivity)?.setBottomNavVisibility(false)
 
         currentUsername = SharedPrefManager(requireContext()).username.trim().ifEmpty { "tio" }
-        binding.tvTasSiagaUserSub.text = "Sinkronisasi Cloud Supabase • Akun: $currentUsername"
+        binding.toolbarTasSiaga.subtitle = "Sinkronisasi Cloud Supabase • Akun: $currentUsername"
 
         setupRecyclerView()
         setupTabs()
@@ -100,7 +100,7 @@ class TasSiagaFragment : Fragment() {
     }
 
     private fun setupActions() {
-        binding.btnBackTasSiaga.setOnClickListener {
+        binding.toolbarTasSiaga.setNavigationOnClickListener {
             parentFragmentManager.popBackStack()
         }
 

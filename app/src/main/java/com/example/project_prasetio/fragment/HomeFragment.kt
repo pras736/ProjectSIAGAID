@@ -3,11 +3,15 @@ package com.example.project_prasetio.fragment
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -53,7 +57,8 @@ class HomeFragment : Fragment() {
 
         prefManager = SharedPrefManager(requireContext())
         val username = if (prefManager.username.isNotEmpty()) prefManager.username else "Ahmad"
-        binding.tvUserGreeting.text = "Halo, $username"
+        binding.toolbarHome.title = buildBrandTitle()
+        binding.toolbarHome.subtitle = "Halo, $username"
 
         // 1. Settings Button -> Tampilkan Pengaturan Bottom Sheet (Screen 4)
         binding.btnOpenSettings.setOnClickListener {
@@ -100,6 +105,11 @@ class HomeFragment : Fragment() {
         // 5. Section Header "Bebas Pulsa" -> Buka BantuanFragment (ListView Simple List Item)
         binding.btnOpenSimpleList.setOnClickListener {
             (activity as? MainActivity)?.navigateTo(BantuanFragment.newInstance(), addToBackStack = true)
+        }
+
+        // 5b. Kartu "Bingung harus menelepon siapa?" -> HubungiSiapaFragment (ListView Custom Adapter)
+        binding.cardHubungiSiapa.setOnClickListener {
+            (activity as? MainActivity)?.navigateTo(HubungiSiapaFragment.newInstance(), addToBackStack = true)
         }
 
         // 6. Action Panggilan Cepat (Grid 2 Kolom x 3 Baris)
@@ -176,6 +186,16 @@ class HomeFragment : Fragment() {
             }
             .setCancelable(false)
             .show()
+    }
+
+    /** Judul toolbar "SIAGA ID" dengan kata "ID" berwarna merah (identitas brand). */
+    private fun buildBrandTitle(): CharSequence {
+        val title = SpannableString("SIAGA ID")
+        title.setSpan(
+            ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.red)),
+            6, 8, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        return title
     }
 
     override fun onDestroyView() {

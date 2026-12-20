@@ -47,7 +47,7 @@ class EditKartuMedisFragment : Fragment() {
         setupDropdowns()
         loadExistingProfile()
 
-        binding.btnBackEditProfile.setOnClickListener {
+        binding.toolbarEditProfile.setNavigationOnClickListener {
             parentFragmentManager.popBackStack()
         }
 

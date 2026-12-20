@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
@@ -13,6 +12,7 @@ import com.example.project_prasetio.fragment.BantuanFragment
 import com.example.project_prasetio.fragment.DetailFragment
 import com.example.project_prasetio.fragment.EditKartuMedisFragment
 import com.example.project_prasetio.fragment.HomeFragment
+import com.example.project_prasetio.fragment.HubungiSiapaFragment
 import com.example.project_prasetio.fragment.KartuFragment
 import com.example.project_prasetio.fragment.PanduanFragment
 import com.example.project_prasetio.fragment.RescuerFragment
@@ -25,13 +25,14 @@ import com.example.project_prasetio.fragment.TasSiagaFragment
  * - 3 Tab Utama:
  *   1. Beranda     → HomeFragment
  *   2. Kartu Saya  → KartuFragment
- *   3. Panduan     → PanduanFragment (Custom Adapter ListView)
+ *   3. Panduan     → PanduanFragment (RecyclerView + ChipGroup)
  * - Sub-screen Fragment:
  *   - DetailFragment   (Screen 1: Detail Panduan CPR)
  *   - RescuerFragment  (Screen 6: Mode Penolong)
  *   - BantuanFragment  (ListView Simple List Item)
+ *   - HubungiSiapaFragment (ListView Custom Adapter)
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : BaseActivity() {
 
     private lateinit var binding: ActivityMainBinding
 
@@ -68,7 +69,7 @@ class MainActivity : AppCompatActivity() {
         supportFragmentManager.addOnBackStackChangedListener {
             val currentFragment = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
             when (currentFragment) {
-                is DetailFragment, is RescuerFragment, is BantuanFragment, is EditKartuMedisFragment, is TasSiagaFragment -> {
+                is DetailFragment, is RescuerFragment, is BantuanFragment, is HubungiSiapaFragment, is EditKartuMedisFragment, is TasSiagaFragment -> {
                     setBottomNavVisibility(false)
                 }
                 is HomeFragment -> {

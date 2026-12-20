@@ -11,6 +11,7 @@
     <!-- Toolbar Bantuan Darurat dengan Tombol Back -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbarBantuan"
+        style="@style/Widget.SiagaID.Toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/card_surface"
