@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/app_bg"
+    android:orientation="vertical"
+    tools:context=".fragment.HubungiSiapaFragment">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbarHubungiSiapa"
+        style="@style/Widget.SiagaID.Toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:subtitle="Pilih jenis kejadian, ketuk untuk menelepon"
+        app:title="Bingung Harus Menelepon Siapa?" />
+
+    <!-- ListView dengan Custom Adapter (LayananDaruratAdapter) -->
+    <ListView
+        android:id="@+id/listViewHubungiSiapa"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:divider="@color/stroke_outline"
+        android:dividerHeight="1dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        tools:listitem="@layout/item_layanan_darurat" />
+
+</LinearLayout>
