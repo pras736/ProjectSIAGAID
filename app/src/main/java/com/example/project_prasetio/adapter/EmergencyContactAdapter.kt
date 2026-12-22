@@ -30,7 +30,7 @@ class EmergencyContactAdapter(
 
             binding.btnCallContact.setOnClickListener { onCallClick(contact) }
             binding.btnEditContact.setOnClickListener { onEditClick(contact) }
-            binding.root.setOnClickListener { onEditClick(contact) }
+            binding.root.setOnClickListener { onCallClick(contact) }
         }
     }
 

@@ -1,7 +1,6 @@
 package com.example.project_prasetio.fragment
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
@@ -24,6 +23,7 @@ import com.example.project_prasetio.database.AppDatabase
 import com.example.project_prasetio.databinding.FragmentHomeBinding
 import com.example.project_prasetio.network.PanduanCacheManager
 import com.example.project_prasetio.tutorial.TutorialActivity
+import com.example.project_prasetio.util.PhoneDialHelper
 import kotlinx.coroutines.launch
 
 /**
@@ -158,11 +158,11 @@ class HomeFragment : Fragment() {
     }
 
     private fun makePhoneCall(phoneNumber: String) {
-        Toast.makeText(requireContext(), "Memanggil layanan darurat: $phoneNumber", Toast.LENGTH_SHORT).show()
-        val dialIntent = Intent(Intent.ACTION_DIAL).apply {
-            data = Uri.parse("tel:$phoneNumber")
-        }
-        startActivity(dialIntent)
+        PhoneDialHelper.openDialer(
+            context = requireContext(),
+            phoneNumber = phoneNumber,
+            toastMessage = "Membuka telepon: $phoneNumber"
+        )
     }
 
     /**

@@ -1,16 +1,14 @@
 package com.example.project_prasetio.fragment
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.SimpleAdapter
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import com.example.project_prasetio.MainActivity
 import com.example.project_prasetio.databinding.FragmentBantuanBinding
+import com.example.project_prasetio.util.PhoneDialHelper
 
 /**
  * BantuanFragment — ListView dengan Simple List Item (android.R.layout.simple_list_item_2):
@@ -69,12 +67,11 @@ class BantuanFragment : Fragment() {
         binding.listViewBantuan.setOnItemClickListener { _, _, position, _ ->
             val kontak = kontakList[position]
             val nomor = kontak["number"] ?: "112"
-            Toast.makeText(requireContext(), "Menghubungi: ${kontak["name"]}", Toast.LENGTH_SHORT).show()
-
-            val dialIntent = Intent(Intent.ACTION_DIAL).apply {
-                data = Uri.parse("tel:$nomor")
-            }
-            startActivity(dialIntent)
+            PhoneDialHelper.openDialer(
+                context = requireContext(),
+                phoneNumber = nomor,
+                toastMessage = "Membuka telepon: ${kontak["name"]}"
+            )
         }
     }
 

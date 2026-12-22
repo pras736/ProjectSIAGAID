@@ -1,7 +1,5 @@
 package com.example.project_prasetio.fragment
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -12,6 +10,7 @@ import com.example.project_prasetio.R
 import com.example.project_prasetio.adapter.LayananDaruratAdapter
 import com.example.project_prasetio.databinding.FragmentHubungiSiapaBinding
 import com.example.project_prasetio.model.LayananDarurat
+import com.example.project_prasetio.util.PhoneDialHelper
 
 /**
  * HubungiSiapaFragment — ListView dengan Custom Adapter (BaseAdapter + ViewHolder):
@@ -74,10 +73,12 @@ class HubungiSiapaFragment : Fragment() {
 
         binding.listViewHubungiSiapa.adapter = LayananDaruratAdapter(layananList)
         binding.listViewHubungiSiapa.setOnItemClickListener { _, _, position, _ ->
-            val dialIntent = Intent(Intent.ACTION_DIAL).apply {
-                data = Uri.parse("tel:${layananList[position].nomor}")
-            }
-            startActivity(dialIntent)
+            val layanan = layananList[position]
+            PhoneDialHelper.openDialer(
+                context = requireContext(),
+                phoneNumber = layanan.nomor,
+                toastMessage = "Membuka telepon: ${layanan.namaLayanan} (${layanan.nomor})"
+            )
         }
     }
 

@@ -1,7 +1,5 @@
 package com.example.project_prasetio.fragment
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -15,6 +13,7 @@ import com.example.project_prasetio.databinding.FragmentDetailBinding
 import com.example.project_prasetio.databinding.ItemDetailStepBinding
 import com.example.project_prasetio.model.PanduanDaruratDto
 import com.example.project_prasetio.network.PanduanCacheManager
+import com.example.project_prasetio.util.PhoneDialHelper
 
 /**
  * DetailFragment — Screen 1 Grand Design (Detail Panduan Tindakan) berbasis Fragment.
@@ -77,11 +76,11 @@ class DetailFragment : Fragment() {
         }
 
         binding.btnCallAmbulanceNow.setOnClickListener {
-            Toast.makeText(requireContext(), "Menghubungi layanan darurat $emergencyNumber...", Toast.LENGTH_SHORT).show()
-            val dialIntent = Intent(Intent.ACTION_DIAL).apply {
-                data = Uri.parse("tel:$emergencyNumber")
-            }
-            startActivity(dialIntent)
+            PhoneDialHelper.openDialer(
+                context = requireContext(),
+                phoneNumber = emergencyNumber,
+                toastMessage = "Membuka telepon darurat $emergencyNumber..."
+            )
         }
     }
 

@@ -7,11 +7,15 @@ import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.project_prasetio.R
 import com.example.project_prasetio.database.AppDatabase
 import com.example.project_prasetio.databinding.FragmentKontakDaruratBottomSheetBinding
 import com.example.project_prasetio.model.EmergencyContact
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -38,6 +42,16 @@ class KontakDaruratBottomSheetDialogFragment : BottomSheetDialogFragment() {
     private var contactId: Int = 0
     private var currentContact: EmergencyContact? = null
 
+    override fun getTheme(): Int = R.style.BottomSheetDialogTheme
+
+    override fun onStart() {
+        super.onStart()
+        (dialog as? BottomSheetDialog)?.behavior?.apply {
+            state = BottomSheetBehavior.STATE_EXPANDED
+            skipCollapsed = true
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -49,6 +63,15 @@ class KontakDaruratBottomSheetDialogFragment : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val bottomPadding = maxOf(ime.bottom, systemBars.bottom)
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, bottomPadding)
+            insets
+        }
+        ViewCompat.requestApplyInsets(view)
 
         binding.actvHubunganKontak.setAdapter(
             ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, relationOptions)

@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
@@ -45,8 +46,26 @@ class MainActivity : BaseActivity() {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.main) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
-            insets
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val isImeVisible = insets.isVisible(WindowInsetsCompat.Type.ime()) || ime.bottom > 0
+            val isBottomNavVisible = binding.bottomNavigationView.visibility == View.VISIBLE
+
+            val bottomPadding = when {
+                isImeVisible -> maxOf(ime.bottom, systemBars.bottom)
+                isBottomNavVisible -> 0
+                else -> systemBars.bottom
+            }
+
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, bottomPadding)
+
+            if (isImeVisible) {
+                WindowInsetsCompat.Builder(insets)
+                    .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+                    .setInsets(WindowInsetsCompat.Type.systemBars(), Insets.of(0, 0, 0, 0))
+                    .build()
+            } else {
+                insets
+            }
         }
 
         // Tampilkan HomeFragment sebagai tab default saat pertama kali dibuka
@@ -122,6 +141,7 @@ class MainActivity : BaseActivity() {
      */
     fun setBottomNavVisibility(visible: Boolean) {
         binding.bottomNavigationView.visibility = if (visible) View.VISIBLE else View.GONE
+        ViewCompat.requestApplyInsets(binding.main)
     }
 
     /**

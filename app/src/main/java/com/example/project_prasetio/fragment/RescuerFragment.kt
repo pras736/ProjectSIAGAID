@@ -1,12 +1,9 @@
 package com.example.project_prasetio.fragment
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -16,6 +13,7 @@ import com.example.project_prasetio.database.AppDatabase
 import com.example.project_prasetio.databinding.FragmentRescuerBinding
 import com.example.project_prasetio.model.EmergencyContact
 import com.example.project_prasetio.model.MedicalProfile
+import com.example.project_prasetio.util.PhoneDialHelper
 import kotlinx.coroutines.launch
 
 /**
@@ -66,12 +64,11 @@ class RescuerFragment : Fragment() {
             } else {
                 "Menghubungi Ambulans Darurat 119..."
             }
-            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
-
-            val dialIntent = Intent(Intent.ACTION_DIAL).apply {
-                data = Uri.parse("tel:$phone")
-            }
-            startActivity(dialIntent)
+            PhoneDialHelper.openDialer(
+                context = requireContext(),
+                phoneNumber = phone,
+                toastMessage = message
+            )
         }
     }
 

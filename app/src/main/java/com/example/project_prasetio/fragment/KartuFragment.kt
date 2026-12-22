@@ -1,5 +1,6 @@
 package com.example.project_prasetio.fragment
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -18,6 +19,9 @@ import com.example.project_prasetio.database.AppDatabase
 import com.example.project_prasetio.databinding.FragmentKartuBinding
 import com.example.project_prasetio.model.EmergencyContact
 import com.example.project_prasetio.model.MedicalProfile
+import com.example.project_prasetio.util.MedicalCardPdfExporter
+import com.example.project_prasetio.util.PhoneDialHelper
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
 /**
@@ -67,19 +71,15 @@ class KartuFragment : Fragment() {
                 .show(parentFragmentManager, KontakDaruratBottomSheetDialogFragment.TAG)
         }
 
-        binding.btnQrCode.setOnClickListener {
-            Toast.makeText(
-                requireContext(),
-                "Kode QR Medis siap dipindai oleh paramedis offline",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-
         binding.btnOpenRescuerMode.setOnClickListener {
             (activity as? MainActivity)?.navigateTo(
                 RescuerFragment.newInstance(),
                 addToBackStack = true
             )
+        }
+
+        binding.btnDownloadPdf.setOnClickListener {
+            downloadMedicalCardPdf()
         }
 
         binding.btnShareMedicalCard.setOnClickListener {
@@ -163,19 +163,68 @@ class KartuFragment : Fragment() {
         val weightText = if (profile.beratKg > 0) "${profile.beratKg} kg" else "-"
         binding.tvCardHeightWeight.text = "$heightText • $weightText"
 
-        binding.tvCardNik.text = profile.maskedNik()
+        binding.tvCardNik.text = profile.nik.ifBlank { "-" }
         binding.tvCardAllergies.text = profile.alergi.ifBlank { "Tidak ada alergi tercatat" }
         binding.tvCardChronicCondition.text = profile.kondisiKronis.ifBlank { "-" }
         binding.tvCardRoutineMedicine.text = profile.obatRutin.ifBlank { "-" }
         binding.tvCardEmergencyNote.text = profile.catatanDarurat.ifBlank { "-" }
     }
 
-    private fun callContact(phoneNumber: String, name: String) {
-        Toast.makeText(requireContext(), "Memanggil $name ($phoneNumber)...", Toast.LENGTH_SHORT).show()
-        val dialIntent = Intent(Intent.ACTION_DIAL).apply {
-            data = Uri.parse("tel:${phoneNumber.replace(Regex("[^0-9+]"), "")}")
+    private fun downloadMedicalCardPdf() {
+        binding.btnDownloadPdf.isEnabled = false
+        binding.btnDownloadPdf.text = "Menyimpan..."
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = MedicalCardPdfExporter.exportToDownloads(
+                context = requireContext(),
+                profile = latestProfile ?: MedicalProfile(),
+                contacts = latestContacts
+            )
+
+            if (_binding == null) return@launch
+            binding.btnDownloadPdf.isEnabled = true
+            binding.btnDownloadPdf.text = "Unduh PDF"
+
+            result.onSuccess { saved ->
+                Snackbar.make(
+                    binding.root,
+                    "PDF tersimpan di Downloads: ${saved.displayName}",
+                    Snackbar.LENGTH_LONG
+                ).setAction("Buka") {
+                    openPdf(saved.uri)
+                }.show()
+            }.onFailure { err ->
+                Toast.makeText(
+                    requireContext(),
+                    "Gagal menyimpan PDF: ${err.localizedMessage ?: "Terjadi kesalahan"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
         }
-        startActivity(dialIntent)
+    }
+
+    private fun openPdf(uri: Uri) {
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/pdf")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(
+                requireContext(),
+                "PDF tersimpan di folder Downloads. Tidak ada aplikasi pembuka PDF.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun callContact(phoneNumber: String, name: String) {
+        PhoneDialHelper.openDialer(
+            context = requireContext(),
+            phoneNumber = phoneNumber,
+            toastMessage = "Membuka telepon untuk $name ($phoneNumber)"
+        )
     }
 
     override fun onDestroyView() {
